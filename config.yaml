@@ -1,0 +1,212 @@
+healthCheckTimeout: 500
+logLevel: info
+logToStdout: "both"
+sendLoadingState: false
+includeAliasesInList: true
+apiKeys:
+  - "${env.LLAMA_SWAP_API_KEY}"
+macros:
+  "q8-cache": >
+    llama-server
+    --offline
+    --port ${PORT} --no-warmup -ngl 999
+    --cache-type-k q8_0 --cache-type-v q8_0
+    --flash-attn on --cont-batching -np 1 --load-mode none
+    --kv-unified --cache-ram 0 -t 6 -b 2048 --timeout 9600
+  "full-cache": >
+    llama-server
+    --offline
+    --port ${PORT} --no-warmup -ngl 999
+    --cache-type-k f16 --cache-type-v f16
+    --flash-attn on --cont-batching -np 1 --load-mode none
+    --kv-unified --cache-ram 0 -t 6 -b 2048 --timeout 9600
+  "q4-cache": >
+    llama-server
+    --offline
+    --port ${PORT} --no-warmup -ngl 999
+    --cache-type-k q4_0 --cache-type-v q4_0
+    --flash-attn on --cont-batching -np 1 --load-mode none
+    --kv-unified --cache-ram 0 -t 6 -b 2048 --timeout 9600
+
+models:
+  "Emoji":
+    capacities:
+      mem: 35000
+      big: 1
+    capabilities:
+      in: [text]
+      out: [text]
+    ttl: 900
+    cmd: |
+      ${full-cache}
+      -m /models/Emojipasta-Mixtral-8x7b-DPO.gguf --ctx-size 0 --temp 1.2 --presence-penalty 1.1 -ub 2048
+  "Qwen3.5-122B-A10B":
+    capacities:
+      mem: 111500
+      big: 1
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    filters:
+      stripParams: "temperature, top_p, top_k, min_p, presence_penalty"
+      setParams:
+        chat_template_kwargs:
+          enable_thinking: true
+        temperature: 0.6
+        top_p: 0.95
+        top_k: 20
+        min_p: 0.0
+        presence_penalty: 0.0
+    cmd: |
+      ${full-cache}
+      -m /models/Qwen3.5-122B-A10B-UD-Q5_K_XL.gguf --jinja --ctx-size 0
+      --mmproj /models/Qwen3.5-122B-A10B-UD-Q5_K_XL-mmproj-BF16.gguf
+      --spec-type draft-mtp --spec-draft-n-max 8 --spec-draft-adaptive -ub 2048
+  "gemma-4-31B":
+    capacities:
+      mem: 51000
+      big: 1
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      -m /models/gemma-4-31B/gemma-4-31B-it-qat-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 64 --ctx-size 0
+      --mmproj /models/gemma-4-31B/mmproj-BF16.gguf
+      --model-draft /models/gemma-4-31B/MTP/mtp-gemma-4-31B-it-Q4_0.gguf --spec-type draft-mtp --spec-draft-n-max 12 --spec-draft-adaptive -ub 2048
+  "gemma-4-E2B":
+    capacities:
+      mem: 5000
+    evict_cost: 100
+    capabilities:
+      in: [text]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      -m /models/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 64 --fit on --ctx-size 0
+      --model-draft /models/gemma-4-E2B-it-Q8_0-MTP.gguf --spec-type draft-mtp --spec-draft-n-max 12 --spec-draft-adaptive -ub 512
+  "whisper-large-v3-turbo":
+    capacities:
+      mem: 1500
+    evict_cost: 10
+    capabilities:
+      in: [audio]
+      out: [text]
+    ttl: 900
+    checkEndpoint: /
+    proxy: "http://127.0.0.1:${PORT}"
+    cmd: |
+      whisper-server
+      --host 127.0.0.1 --port ${PORT}
+      --model /models/whisper/ggml-large-v3-turbo-q8_0.bin
+      --language auto --threads 8
+      --inference-path /v1/audio/transcriptions
+      --convert --tmp-dir /tmp
+  "Qwen3.8-27B":
+    capacities:
+      mem: 41500
+      big: 1
+    metadata:
+      reasoning: &qwen38_reasoning
+        efforts: ["none", "low", "medium", "xhigh"]
+        thinkingLevelMap:
+          "off": "none"
+          minimal: null
+          low: "low"
+          medium: "medium"
+          high: "medium"
+          xhigh: "xhigh"
+          max: null
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      --ctx-size 262144
+      -m /models/Qwen3.8-27B/Qwen3.8-27B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0
+      --mmproj /models/Qwen3.8-27B/mmproj-BF16.gguf
+      --jinja --spec-type draft-mtp --spec-draft-n-max 12 --spec-draft-adaptive -ub 512
+  "Qwen3.8-Flash-Next":
+    capacities:
+      mem: 81000
+      big: 1
+    metadata:
+      reasoning: *qwen38_reasoning
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      --jinja --ctx-size 262144
+      -m /models/Qwen3.8-Flash-Next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --presence-penalty 0.0 --repeat-penalty 1.0
+      --mmproj /models/Qwen3.8-Flash-Next/mmproj-BF16.gguf
+      --ngram-on-disk
+      -md /models/Qwen3.8-Flash-Next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+      --spec-draft-ngl all --spec-draft-adaptive
+      --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.75
+  "Inkling-2-Mini":
+    capacities:
+      mem: 41500
+      big: 1
+    metadata:
+      reasoning:
+        efforts: [minimal, low, medium, high, xhigh]
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      --ctx-size 262144
+      -m /models/inkling-2-mini/Inkling-2-Mini-UD-Q8_K_XL.gguf --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
+      --mmproj /models/inkling-2-mini/mmproj-BF16.gguf
+      --model-draft /models/inkling-2-mini/dspark-Inkling-2-Mini-Q8_0.gguf
+      --jinja --spec-type draft-dspark --spec-draft-n-max 12 --spec-draft-adaptive --n-gpu-layers-draft 99
+  "Qwen4-35B-A3B":
+    capacities:
+      mem: 81000
+      big: 1
+    metadata:
+      reasoning: 
+        efforts: [off, low, high, xhigh]
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      --jinja --ctx-size 400000
+      -m /models/qwen4-35b-a3b/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf
+      --ngram-on-disk
+      --spec-draft-ngl all --spec-draft-adaptive
+      --spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-p-min 0.75
+
+# =============================================================================
+# routing: capacity router. Each model declares the memory it uses (MiB,
+# measured loaded alone, plus ~7% headroom) and any combination that fits
+# every pool may run at once.
+# - big: one slot for a large model, so large models swap each other out
+#   one at a time (same behaviour as the old matrix). Remove the pool and
+#   the big: entries to let large models share memory when they fit.
+# - evict_cost: higher stays resident longer. gemma-4-E2B (tagging/titles)
+#   and whisper are kept when a large model is swapped.
+# =============================================================================
+routing:
+  router:
+    use: capacity
+    settings:
+      capacity:
+        pools:
+          # MiB the GPU may allocate: VRAM 512 + GTT 126976 = 127488,
+          # minus ~7.5 GB for the OS (it shares the same unified RAM)
+          mem: 120000
+          big: 1
