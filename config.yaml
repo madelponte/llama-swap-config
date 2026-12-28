@@ -117,17 +117,16 @@ models:
       in: [text,image]
       out: [text]
     ttl: 0
+    checkEndpoint: /ready
     cmd: |
-      ${full-cache}
-      --jinja --ctx-size 262144
-      -m /models/Qwen3.8-Flash-Next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
-      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
-      --presence-penalty 0.0 --repeat-penalty 1.0
+      /opt/gufo/bin/gufo serve --host 127.0.0.1 --port ${PORT} --no-download llm
+      --served-model-name Qwen3.8-Flash-Next
+      --model /models/Qwen3.8-Flash-Next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
       --mmproj /models/Qwen3.8-Flash-Next/mmproj-BF16.gguf
-      --ngram-on-disk
-      -md /models/Qwen3.8-Flash-Next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
-      --spec-draft-ngl all --spec-draft-adaptive
-      --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-p-min 0.75
+      --speculative mtp --mtp-model /models/Qwen3.8-Flash-Next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+      --context 262144 --sessions 1 --cache-ram-bytes off
+      --temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --presence-penalty 0.0 --repeat-penalty 1.0
   "Inkling-2-Mini":
     capacities:
       mem: 41500
