@@ -195,7 +195,7 @@ models:
     cmd: |
       ${full-cache}
       --jinja --ctx-size 400000
-      -m /models/nemochonk-nano/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
+      -m /models/nemochonk-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
       --temp 1.0 --top-p 1.0 --min-p 0.005
       --mmproj /models/nemochonk-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf
       --model-draft /models/nemochonk-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
