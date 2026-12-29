@@ -85,6 +85,24 @@ models:
       --language auto --threads 8
       --inference-path /v1/audio/transcriptions
       --convert --tmp-dir /tmp
+  "Ideogram-4.6-Dev":
+    capacities:
+      # Estimated peak MiB. No big slot so smaller chat models can stay loaded.
+      mem: 40000
+    capabilities:
+      in: [text,image]
+      out: [image]
+    ttl: 900
+    checkEndpoint: /v1/models
+    proxy: "http://127.0.0.1:${PORT}"
+    cmd: |
+      sd-server
+      --listen-ip 127.0.0.1 --listen-port ${PORT}
+      --diffusion-model /models/ideogram-4.6/ideogram_4.6-Q8_0.gguf
+      --llm /models/ideogram-4.6/Qwen3VL-8B-Instruct-Q8_0.gguf
+      --vae /models/ideogram-4.6/vae/diffusion_pytorch_model.safetensors
+      --steps 12 --cfg-scale 1.0 --sampling-method euler --scheduler logit_normal
+      --eager-load
   "Qwen3.8-27B":
     capacities:
       mem: 41500
