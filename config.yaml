@@ -181,6 +181,26 @@ models:
       -m /models/glimmer-1.5/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf --temp 1.0 --top-p 0.95 --top-k 64 --ctx-size 400000
       --mmproj /models/glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-BF16.gguf
       --model-draft /models/glimmer-1.5/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf --spec-type draft-dflash --spec-draft-n-max 12 --spec-draft-adaptive -ub 2048
+  "NemoChonk-Nano":
+    capacities:
+      mem: 81000
+      big: 1
+    metadata:
+      reasoning: 
+        efforts: [off, low, high, max]
+    capabilities:
+      in: [text,image]
+      out: [text]
+    ttl: 0
+    cmd: |
+      ${full-cache}
+      --jinja --ctx-size 400000
+      -m /models/nemochonk-nano/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
+      --temp 1.0 --top-p 1.0 --min-p 0.005
+      --mmproj /models/nemochonk-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf
+      --model-draft /models/nemochonk-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf
+      --spec-draft-ngl all --spec-draft-adaptive
+      --spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-p-min 0.75
 
 # =============================================================================
 # routing: capacity router. Each model declares the memory it uses (MiB,
