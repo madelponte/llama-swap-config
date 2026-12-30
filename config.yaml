@@ -98,6 +98,7 @@ models:
     cmd: |
       sd-server
       --listen-ip 127.0.0.1 --listen-port ${PORT}
+      --cors-origins https://api.ai.mdelponte.com
       --diffusion-model /models/ideogram-4.6/ideogram_4.6-Q8_0.gguf
       --llm /models/ideogram-4.6/Qwen3VL-8B-Instruct-Q8_0.gguf
       --vae /models/ideogram-4.6/vae/diffusion_pytorch_model.safetensors
