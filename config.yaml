@@ -86,6 +86,8 @@ models:
       --inference-path /v1/audio/transcriptions
       --convert --tmp-dir /tmp
   "Ideogram-4.6-Dev":
+    env:
+      - "GGML_VK_MAX_NODES_PER_SUBMIT=16"
     capacities:
       # Measured with a 1024x1024 edit. No big slot so chat models can stay loaded when they fit.
       mem: 22500
